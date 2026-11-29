@@ -12,15 +12,37 @@ ROWS = TASKS + ["Mean (4 tasks)"]
 MODES = {"all": "LangRank (all)", "lang": "LangRank (lang feats)"}
 MODE_TITLE = {"all": "All Features", "lang": "Language Features Only"}
 
-# Config A: full 593-feature baseline
-A = {"all":  {"DEP": 76.0, "EL": 65.5, "MT": 53.6, "POS": 23.6, "Mean": 54.7},
-     "lang": {"DEP": 72.8, "EL": 62.8, "MT": 33.5, "POS": 20.2, "Mean": 47.3}}
-
 ORDER = ["uniform", "w_finest", "w_finest_adminmedian", "w_finest_adminzero", "w_level3_a05", "w_level3_a1"]
 COLORS = {"uniform": "#000000", "w_finest": "#0072B2", "w_finest_adminmedian": "#56B4E9",
           "w_finest_adminzero": "#009E73", "w_level3_a05": "#E69F00", "w_level3_a1": "#D55E00"}
 FALLBACK = ["#CC79A7", "#999999", "#F0E442", "#8C564B"]
 NOTE = "Single deterministic runs; no uncertainty shown, so small differences may not be meaningful."
+
+
+def read_results(zf, name):
+    with zf.open(name) as f:
+        df = pd.read_csv(f, index_col=0)
+    df.index, df.columns = df.index.str.strip(), df.columns.str.strip()
+    for col in MODES.values():
+        if col not in df.columns:
+            sys.exit(f"{name}: column '{col}' not found (columns: {list(df.columns)})")
+    for r in ROWS:
+        if r not in df.index:
+            sys.exit(f"{name}: row '{r}' not found (rows: {list(df.index)})")
+    return df
+
+
+def load_config_a(path):
+    """
+    Config A (full 593 features) scores from the base reproduction zip.
+    """
+    with ZipFile(path) as zf:
+        names = [n for n in zf.namelist() if n.endswith("results_table.csv")]
+        if len(names) != 1:
+            sys.exit(f"{path}: expected exactly one results_table.csv, found {names}")
+        df = read_results(zf, names[0])
+    return {mode: {("Mean" if r.startswith("Mean") else r): float(df.loc[r, col]) for r in ROWS}
+            for mode, col in MODES.items()}
 
 
 def load(root):
@@ -37,19 +59,10 @@ def load(root):
             if not m:
                 continue
 
-            with zf.open(name) as f:
-                df = pd.read_csv(f, index_col=0)
-
-            df.index, df.columns = df.index.str.strip(), df.columns.str.strip()
+            df = read_results(zf, name)
 
             for mode, col in MODES.items():
-                if col not in df.columns:
-                    sys.exit(f"{name}: column '{col}' not found (columns: {list(df.columns)})")
-
                 for r in ROWS:
-                    if r not in df.index:
-                        sys.exit(f"{name}: row '{r}' not found (rows: {list(df.index)})")
-
                     recs.append({
                         "N": int(m.group(1)),
                         "variant": p.parent.name,
@@ -102,7 +115,9 @@ def wide(master, key, mode, task="Mean"):
 
 
 def finish(fig, handles, labels, path):
-    """Legend + footnote below the axes, with room sized to the legend (no overlap with axis labels)."""
+    """
+    Legend + footnote below the axes, with room sized to the legend (no overlap with axis labels).
+    """
     h_in = fig.get_figheight()
     ncol = min(len(labels), 4)
     rows = -(-len(labels) // ncol)
@@ -179,20 +194,18 @@ def fig_heat(master, variants, out):
 
 
 
-def main():
-    root = Path("weighted_pca_sweep_results.zip")
-    out = Path("sweep_analysis")
-    out.mkdir(parents=True, exist_ok=True)
+root = Path("weighted_pca_sweep_results.zip")
+base = Path("base_urielplus_reproduction.zip")
+out = Path("sweep_analysis")
+out.mkdir(parents=True, exist_ok=True)
 
-    master = load(root)
-    check(master)
-    master = add_delta(master).sort_values(["mode", "task", "N", "variant"])
-    variants = variant_list(master)
-    print(f"{master.N.nunique()} N values x {master.variant.nunique()} variants: N={sorted(set(master.N))}, variants={variants}")
+A = load_config_a(base)
+master = load(root)
+check(master)
+master = add_delta(master).sort_values(["mode", "task", "N", "variant"])
+variants = variant_list(master)
+print(f"{master.N.nunique()} N values x {master.variant.nunique()} variants: N={sorted(set(master.N))}, variants={variants}")
 
-    fig_lines(master, variants, out)
-    fig_heat(master, variants, out)
-    fig_tasks(master, variants, out)
-
-if __name__ == "__main__":
-    main()
+fig_lines(master, variants, out)
+fig_heat(master, variants, out)
+fig_tasks(master, variants, out)

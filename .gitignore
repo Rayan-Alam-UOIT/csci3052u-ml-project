@@ -219,3 +219,4 @@ __marimo__/
 
 # Local dataset (extracted)
 data/
+.run_all_logs/

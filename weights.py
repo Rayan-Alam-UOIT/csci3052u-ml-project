@@ -57,7 +57,7 @@ csv_path = os.path.join(
     "lang_fam_geo.csv"
 )
 nrows = 8128
-out_dir = "."
+out_dir = "phylogenetic_weights"
 
 df = pd.read_csv(csv_path, nrows=nrows)
 lines = [f"rows used: {len(df)} (first {nrows} language rows of {csv_path})"]
