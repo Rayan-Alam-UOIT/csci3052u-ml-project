@@ -34,8 +34,7 @@ The experiments evaluate how feature count and language-family weighting influen
 
 ## Setup
 
-Requirements: Python 3.11 (the pinned versions were verified on Python 3.11.3) and about 3 hours of uninterrupted compute for the full pipeline. Nearly all of that time is the Config C sweep. Other Python versions are untested and may not reproduce the expected results.
-
+**Requirements:** Python 3.11 (the pinned versions were verified on 3.11.3), [Conda](https://docs.conda.io/en/latest/miniconda.html) (Miniconda or Anaconda), and about 3 hours of uninterrupted compute for the full pipeline. Nearly all of that time is the Config C sweep. Other Python versions are untested and may not reproduce the expected results.
 ```
 git clone https://github.com/Rayan-Alam-UOIT/csci3052u-ml-project
 cd csci3052u-ml-project
@@ -43,6 +42,7 @@ conda create -n urielplus python=3.11
 conda activate urielplus
 pip install -r requirements.txt
 ```
+If you already have Python 3.11 installed and do not use Conda, you can use a standard Python `venv` instead of the `conda` commands above.
 
 The pipeline was tested on Windows and macOS. It uses relative file paths and should work on other operating systems, but those are untested.
 
